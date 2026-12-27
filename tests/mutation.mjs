@@ -109,16 +109,23 @@ let survived = 0, seen = 0;
 MUTANTS.forEach(([name, file, from]) => {
   if (fs.readFileSync(path.join(ROOT, "contracts", file), "utf8").split(from).length !== 2) throw new Error(`"${name}" must match exactly one place in ${file}`);
 });
-for (const [name, file, from, to] of MUTANTS.slice(from0, to0 + 1)) {
+const COURT_TESTS = ["python3", ["-B", "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"]];
+const EVM_TESTS = ["node", ["--test", "--test-concurrency=1", "tests/evm/tillback.test.mjs"]];
+const chosen = MUTANTS.slice(from0, to0 + 1);
+// If the tests fail without any break, "caught" would mean nothing.
+for (const [tests, needed] of [[COURT_TESTS, chosen.some((m) => m[1] === C)], [EVM_TESTS, chosen.some((m) => m[1] !== C)]]) {
+  if (needed && run(...tests, {}).status !== 0) throw new Error("The tests fail without any break. Fix them first.");
+}
+for (const [name, file, from, to] of chosen) {
   const broken = fs.readFileSync(path.join(ROOT, "contracts", file), "utf8").replace(from, () => to);
   let result;
   if (file === C) {
     fs.writeFileSync(path.join(tmp, C), broken);
-    result = run("python3", ["-B", "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"], { COURT_FILE: path.join(tmp, C) });
+    result = run(...COURT_TESTS, { COURT_FILE: path.join(tmp, C) });
   } else {
     // A mutant that does not compile proves nothing, so this throws.
     fs.writeFileSync(path.join(tmp, "own.json"), JSON.stringify(compileUnit(OWN_UNIT, { [`contracts/${file}`]: broken })));
-    result = run("node", ["--test", "--test-concurrency=1", "tests/evm/tillback.test.mjs"], { MUTANT: path.join(tmp, "own.json") });
+    result = run(...EVM_TESTS, { MUTANT: path.join(tmp, "own.json") });
   }
   seen++;
   if (result.status === 0) survived++;

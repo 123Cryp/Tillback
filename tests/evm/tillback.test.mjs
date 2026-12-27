@@ -243,6 +243,7 @@ test("the time to answer and the time to appeal end to the second", async () => 
   assert.equal(await w.sendAt((await w.caseOf(q)).ruledAt + 1799n, w.shop, w.seat, "appeal", [q.id, "In time.", ""]), true);
   await w.goto((await w.caseOf(q)).deadline2);
   await w.run(w.keeper, w.seat, "settleBond", [q.id]);
+  await w.run(w.shop, w.seat, "collect", [at(w.shop)]);
 });
 
 test("only the shop answers, and only once", async () => {
