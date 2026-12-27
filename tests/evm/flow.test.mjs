@@ -211,7 +211,7 @@ test("the steps of the live proof, stopped after every single step and started a
     const before = Object.keys(proof.steps ?? {}).length;
     try {
       await prove(net, proof, {
-        keeper, waitUntil: (t) => w.goto(t), pause: () => w.pass(300),
+        keeper, waitUntil: async (t) => { if ((await w.now()) < t) await w.goto(t); }, pause: () => w.pass(300),
         save: (p) => { saved = JSON.stringify(p); if (Object.keys(p.steps).length > before && !p.finishedAt) throw new Error("STOPPED"); },
       });
       break;

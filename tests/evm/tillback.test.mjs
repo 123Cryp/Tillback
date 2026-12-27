@@ -166,10 +166,10 @@ test("the hard rules are decided in code and never reach the court", async () =>
 test("a late claim is refused to the second, and claiming never overlaps with withdrawing", async () => {
   const p = await w.pay(till), q = await w.pay(till);
   const paid = Number((await w.read(w.checkout, "order", [p.id])).paidAt);
-  await w.goto(paid + 12 * HOUR - 2);
-  await w.claim(p);
-  const paidQ = Number((await w.read(w.checkout, "order", [q.id])).paidAt);
-  await w.goto(paidQ + 12 * HOUR);
+  const args = (x) => [x.id, x.ref, CLAUSE, "The file does not open.", ""];
+  assert.equal(await w.sendAt(paid + 12 * HOUR - 1, w.buyer, w.seat, "openClaim", args(p)), true);
+  const r = await w.pay(till), paidR = Number((await w.read(w.checkout, "order", [r.id])).paidAt);
+  assert.equal(await w.sendAt(paidR + 12 * HOUR, w.buyer, w.seat, "openClaim", args(r)), false);
   await w.refuses(w.claim(q), "ClaimTooLate");
   await w.refuses(w.run(w.shop, till, "withdraw", [[q.id], at(w.shop)]), "PaymentIsStillLocked");
 });
@@ -228,6 +228,21 @@ test("a silent shop only loses its turn: the court may rule after the answer tim
   await w.refuses(w.answer(p), "WrongStage");
   await w.rule(p, OWED);
   assert.equal(await w.stage(p), "AppealOpen");
+});
+
+test("the time to answer and the time to appeal end to the second", async () => {
+  const [p, q] = [await w.pay(till), await w.pay(till)];
+  await w.claim(p);
+  await w.claim(q);
+  assert.equal(await w.sendAt((await w.caseOf(p)).answerEnd - 1n, w.shop, w.seat, "answer", [p.id, "In time.", ""]), true);
+  assert.equal(await w.sendAt((await w.caseOf(q)).answerEnd, w.shop, w.seat, "answer", [q.id, "Too late.", ""]), false);
+  await w.rule(p, OWED);
+  await w.fund(w.shop, 2n * USDC, w.seat.address);
+  assert.equal(await w.sendAt((await w.caseOf(p)).ruledAt + 1800n, w.shop, w.seat, "appeal", [p.id, "Too late.", ""]), false);
+  await w.rule(q, OWED);
+  assert.equal(await w.sendAt((await w.caseOf(q)).ruledAt + 1799n, w.shop, w.seat, "appeal", [q.id, "In time.", ""]), true);
+  await w.goto((await w.caseOf(q)).deadline2);
+  await w.run(w.keeper, w.seat, "settleBond", [q.id]);
 });
 
 test("only the shop answers, and only once", async () => {

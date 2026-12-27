@@ -7,7 +7,7 @@ Written on 27 December 2026, before the first push. Update the second and third 
 There was no Anvil on that machine. The EVM tests ran on a small JSON-RPC server around ethereumjs with solc 0.8.28.
 
 - 47 court tests on the offline SDK stand-in.
-- 49 EVM tests: Circle's protocol alone, all contracts, and the whole path with the real court file, the real outbox, two Mailboxes, signed checkpoints and the real ISM. The steps of the live proof ran there too, stopped and restarted after every single step.
+- 50 EVM tests: Circle's protocol alone, all contracts, and the whole path with the real court file, the real outbox, two Mailboxes, signed checkpoints and the real ISM. The steps of the live proof ran there too, stopped and restarted after every single step.
 - Three random sequences of 250 steps with every balance checked after every step.
 - 6 page tests, and the page in Chromium at 320, 480, 720, 1024 and 1440 px, light and dark, with a buyer and a shop clicking through payment, claim, answer and a new Till.
 - 93 deliberate breaks of the contracts and the court, one at a time. Every one failed a test. Two breaks that first survived led to new tests, and one was replaced because it changed nothing: an order reference is unique per shop and buyer, so the payment id adds no safety of its own to the digest.

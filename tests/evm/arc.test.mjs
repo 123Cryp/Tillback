@@ -9,11 +9,10 @@ import { CLAUSE, STAGE, account, chain, policy } from "./world.mjs";
 
 const bin = process.env.ARC_ANVIL;
 test("payment, claim, default refund and withdrawal with Arc's own USDC", { skip: bin ? false : "no Arc node here" }, async () => {
-  const { node, pub, test: clock, wallet } = await chain(8581, 5042002, { bin, args: ["--network", "arc"] });
+  const { node, pub, test: clock, wallet } = await chain(8581, 5042002, { bin, args: ["--network", "arc", "--chain-id", "5042002"] });
   try {
     const usdc = "0x3600000000000000000000000000000000000000", built = compile(), step = (_, run) => run();
-    const id = await pub.getChainId();
-    const [deployer, shop, buyer] = [0, 1, 2].map((i) => { const w = wallet(i); w.chain = { ...w.chain, id }; return w; });
+    const [deployer, shop, buyer] = [0, 1, 2].map(wallet);
     const token = { address: usdc, abi: built.token.abi };
     const read = (c, functionName, args = []) => pub.readContract({ ...c, functionName, args });
     const run = (who, c, functionName, args) => send(pub, who, { ...c, functionName, args });

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
-import { createPublicClient, createTestClient, createWalletClient, decodeErrorResult, defineChain, http, keccak256, toHex } from "viem";
+import { createPublicClient, createTestClient, createWalletClient, decodeErrorResult, defineChain, encodeFunctionData, http, keccak256, toHex } from "viem";
 import { mnemonicToAccount } from "viem/accounts";
 import { compile } from "../../scripts/compile.mjs";
 import { checkpointHash, encodeEnvelope, encodeMessage, encodeRuling, metadata } from "../../scripts/hyperlane.mjs";
@@ -76,6 +76,15 @@ export async function start(port) {
   });
   w.now = async () => Number((await pub.getBlock()).timestamp);
   w.goto = async (t) => { await test.setNextBlockTimestamp({ timestamp: BigInt(t) }); await test.mine({ blocks: 1 }); };
+  /** Sends a call in a block with exactly this time and says whether it succeeded. A simulated call would run later. */
+  w.sendAt = async (t, who, k, functionName, args) => {
+    const data = encodeFunctionData({ ...k, functionName, args });
+    await test.setNextBlockTimestamp({ timestamp: BigInt(t) });
+    const hash = await who.sendTransaction({ to: k.address, data, gas: 5_000_000n, maxFeePerGas: 50_000_000_000n, maxPriorityFeePerGas: 1n });
+    const receipt = await pub.waitForTransactionReceipt({ hash });
+    assert.equal((await pub.getBlock({ blockNumber: receipt.blockNumber })).timestamp, BigInt(t));
+    return receipt.status === "success";
+  };
   w.pass = async (s) => w.goto((await w.now()) + Number(s));
   w.balance = (a) => w.read(w.token, "balanceOf", [a]);
   w.fund = async (who, amount, spender) => {
