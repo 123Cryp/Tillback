@@ -1,0 +1,11 @@
+{
+ "ok": [
+  "https://status.shop.example/",
+  "https://status.shop.example/orders/1001",
+  "https://status.shop.example/orders/1001#12",
+  "https://status.shop.example/A_b-c.html",
+  "https://status.shop.example/a#999999999",
+  "https://status.shop.example/a/",
+  "https://status.shop.example/x-_.y/Z9"
+ ]
+}

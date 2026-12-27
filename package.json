@@ -1,0 +1,33 @@
+{
+  "name": "tillback",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "compile": "node scripts/compile.mjs",
+    "vendor": "node scripts/vendor.mjs --upstream",
+    "test:court": "python3 -m unittest discover -s tests -p 'test_*.py'",
+    "test:evm": "node --test --test-concurrency=1 tests/evm/protocol.test.mjs tests/evm/tillback.test.mjs tests/evm/flow.test.mjs tests/evm/sequence.test.mjs",
+    "test:arc": "node --test tests/evm/arc.test.mjs",
+    "test:page": "node --test tests/page.test.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "test:mutation": "node tests/mutation.mjs",
+    "page": "node scripts/page.mjs",
+    "preflight": "node scripts/preflight.mjs",
+    "deploy": "node scripts/deploy.mjs",
+    "keeper": "node scripts/keeper.mjs",
+    "prove": "node scripts/prove.mjs",
+    "verify": "node scripts/verify.mjs"
+  },
+  "dependencies": {
+    "genlayer-js": "2.2.0",
+    "solc": "0.8.28",
+    "viem": "2.29.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "playwright": "^1.50.0"
+  }
+}

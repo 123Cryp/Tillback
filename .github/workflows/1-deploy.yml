@@ -1,0 +1,42 @@
+name: 1 Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tillback-wallet
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Deploy, or go on where the last run stopped
+        env:
+          TILLBACK_PRIVATE_KEY: ${{ secrets.TILLBACK_PRIVATE_KEY }}
+          ARC_RPC: ${{ vars.ARC_RPC }}
+          LEADER_TIME_UNITS: ${{ vars.LEADER_TIME_UNITS }}
+          VALIDATOR_TIME_UNITS: ${{ vars.VALIDATOR_TIME_UNITS }}
+          ARC_RPC_SECOND: ${{ vars.ARC_RPC_SECOND }}
+        run: npm run deploy
+      - name: Save progress
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p deployments results
+          git add deployments results
+          [ -f deployment.json ] && git add deployment.json
+          git diff --cached --quiet && exit 0
+          git commit -m "1 Deploy: save progress"
+          git pull --rebase
+          git push

@@ -1,0 +1,38 @@
+name: Keeper
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tillback-wallet
+  cancel-in-progress: false
+
+jobs:
+  keeper:
+    # By hand at any time. The hourly run starts only after the repository variable KEEPER_ENABLED is set to true.
+    if: github.event_name == 'workflow_dispatch' || vars.KEEPER_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - uses: actions/cache@v4
+        with:
+          path: build/keeper.json
+          key: keeper-${{ github.run_id }}
+          restore-keys: keeper-
+      - run: npm run keeper
+        env:
+          TILLBACK_PRIVATE_KEY: ${{ secrets.TILLBACK_PRIVATE_KEY }}
+          ARC_RPC: ${{ vars.ARC_RPC }}
+          LEADER_TIME_UNITS: ${{ vars.LEADER_TIME_UNITS }}
+          VALIDATOR_TIME_UNITS: ${{ vars.VALIDATOR_TIME_UNITS }}
+          KEEPER_MINUTES: "45"

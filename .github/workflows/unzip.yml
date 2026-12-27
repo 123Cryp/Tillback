@@ -1,0 +1,29 @@
+name: Unzip
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack Tillback.zip into the repository
+        run: |
+          test -f Tillback.zip
+          mkdir /tmp/z
+          unzip -q Tillback.zip -d /tmp/z
+          # Actions cannot write workflow files with their default token. Those are added by hand.
+          rm -rf /tmp/z/.github
+          cp -a /tmp/z/. .
+          git rm -q --cached Tillback.zip
+          rm Tillback.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Tillback: court, Arc contracts, keeper, proof and page"
+          git push

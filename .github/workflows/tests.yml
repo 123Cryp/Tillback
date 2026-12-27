@@ -1,0 +1,95 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: [results/**, deployments/**, deployment.json, "**.md"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Court logic
+        run: npm run test:court
+      - name: Third-party sources equal the original commits
+        run: npm run vendor
+      - name: Compile
+        run: npm run compile
+      - name: Contracts, keeper and proof steps against the real protocol and the real Hyperlane contracts
+        run: npm run test:evm
+      - name: Page encoder, ABIs and policy check
+        run: npm run test:page
+      - name: Page in a browser
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: page-pictures
+          path: build/shots
+
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["0-21", "22-43", "44-64", "65-200"]
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Every deliberate break is caught
+        run: node tests/mutation.mjs ${{ matrix.part }}
+
+  arc:
+    # Plain anvil follows Ethereum. This job repeats the money path on Circle's Arc build of it, with Arc's own USDC.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Install Arc Foundry
+        id: arc
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: v0.8.0-4
+        run: |
+          mkdir -p /tmp/arc && cd /tmp/arc
+          gh release download "$VERSION" -R circlefin/arc-foundry -p '*x86_64-unknown-linux-gnu.tar.gz*'
+          sha256sum -c ./*.sha256
+          tar -xzf ./*.tar.gz
+          install "$(find . -type f -name anvil | head -1)" /usr/local/bin/arc-anvil
+          arc-anvil --version
+      - name: Money path on an Arc node
+        if: steps.arc.outcome == 'success'
+        run: ARC_ANVIL=arc-anvil npm run test:arc
+      - name: Say so if it did not install
+        if: steps.arc.outcome != 'success'
+        run: echo "Arc Foundry did not install. Nothing was tested on an Arc node in this run." | tee -a "$GITHUB_STEP_SUMMARY"

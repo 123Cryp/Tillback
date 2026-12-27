@@ -1,0 +1,5 @@
+Paper Lantern Guides (demo) - download status page
+This page belongs to the demonstration shop in the Tillback repository.
+
+Known fault: chapter 4 is missing from every copy of the guide "Night Markets of Taipei".
+The download of this guide does not open on phones and does not open on computers.

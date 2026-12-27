@@ -1,0 +1,5 @@
+Paper Lantern Guides (demo) - download status page
+This page belongs to the demonstration shop in the Tillback repository.
+
+Known fault: the download of the guide "Lanterns of Hoi An" does not open for any buyer.
+The file on the server is damaged. A repaired file is not available yet.

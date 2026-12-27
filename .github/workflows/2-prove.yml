@@ -1,0 +1,49 @@
+name: 2 Prove
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tillback-wallet
+  cancel-in-progress: false
+
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - uses: actions/cache@v4
+        with:
+          path: build/keeper.json
+          key: keeper-${{ github.run_id }}
+          restore-keys: keeper-
+      - name: Run the scenarios, or go on where the last run stopped
+        env:
+          TILLBACK_PRIVATE_KEY: ${{ secrets.TILLBACK_PRIVATE_KEY }}
+          ARC_RPC: ${{ vars.ARC_RPC }}
+          LEADER_TIME_UNITS: ${{ vars.LEADER_TIME_UNITS }}
+          VALIDATOR_TIME_UNITS: ${{ vars.VALIDATOR_TIME_UNITS }}
+        run: npm run prove
+      - name: Save progress
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p deployments results
+          git add deployments results
+          [ -f deployment.json ] && git add deployment.json
+          git diff --cached --quiet && exit 0
+          git commit -m "2 Prove: save progress"
+          git pull --rebase
+          git push
+      - name: Check every claim without a key
+        if: success()
+        run: npm run verify
