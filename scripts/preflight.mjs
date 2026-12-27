@@ -107,17 +107,22 @@ class C(gl.contract.Contract):
   const expected = encodeFunctionData({ abi: built.outbox.abi, functionName: "publish", args: [5042002, ARC.usdc, "0x0102", account] });
   if (!same(result.messages?.[0]?.data, expected)) throw new Error(json(result.messages ?? result));
 });
-// If the node does not simulate web access, this is only a note. The first ruling of the live proof tests it for real.
+// The public node that simulates calls may have no way out to the web. A well-known page tells the two cases apart.
 await check("GenVM can read Arc by POST", async () => {
-  const { error } = await simulate(`
+  const ask = async (expr) => {
+    const { error } = await simulate(`
 class C(gl.contract.Contract):
     a: str
 
     def __init__(self):
-        out = gl.vm.run_nondet(lambda: rpc("${ARC.rpc}", "eth_chainId", []), lambda res: True)
-        raise gl.vm.UserError("arc=" + out)
+        out = gl.vm.run_nondet(lambda: str(${expr}), lambda res: True)
+        raise gl.vm.UserError("got=" + out)
 `);
-  if (!Buffer.from(error?.data ?? "", "hex").toString("latin1").includes("arc=0x4cef52")) throw new Error(error?.message ?? "no answer");
+    return Buffer.from(error?.data ?? "", "hex").toString("latin1");
+  };
+  if ((await ask(`rpc("${ARC.rpc}", "eth_chainId", [])`)).includes("got=0x4cef52")) return "chain id 5042002";
+  if ((await ask('gl.nondet.web.request("https://example.com/", method="GET").status')).includes("got=200")) throw new Error("the node reaches example.com but not Arc. Do not deploy before this is solved");
+  throw new Error("this simulating node reaches no website at all, not even example.com, so it says nothing about Arc. The first ruling of 2 Prove is the real test");
 }, true);
 say(failed ? `${failed} checks failed` : "all checks passed");
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\`\`\`\n${lines.join("\n")}\n\`\`\`\n`);

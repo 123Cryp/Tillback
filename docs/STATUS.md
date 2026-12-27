@@ -1,6 +1,6 @@
 # Status
 
-Written on 27 December 2026, before the first push. Update the second and third list from the Actions tab and `results/`.
+Written on 27 December 2026. Update the second and third list from the Actions tab and `results/`.
 
 ## Ran here, on the builder's machine
 
@@ -15,13 +15,15 @@ There was no Anvil on that machine. The EVM tests ran on a small JSON-RPC server
 
 ## Ran in CI
 
-- Nothing yet.
+- All of the above on Foundry's Anvil 1.11.0 and with npm's packages: court, contracts, whole path, random sequences, page, browser, and all 93 breaks. [Run 52141974107](https://github.com/123Cryp/Tillback/actions/runs/52141974107), commit `9ba5fa1`.
+- Payment, claim, default refund and withdrawal on Circle's Arc build of Anvil (Arc Foundry v0.8.0-4) with Arc's own USDC contract, in the same run.
+- Third-party files compared with the original repositories.
+- `0 Preflight` against the live networks, read only: both chains, creation of every contract in simulated calls, a Hyperlane quote for domain 5042002 (0 GEN), the validator's public signatures, the court loads in the live GenVM, and the message to the outbox is encoded as the outbox expects. [Run 52141973220](https://github.com/123Cryp/Tillback/actions/runs/52141973220).
 
 ## Never ran
 
-- Anything on a live network: preflight, deployment, court, relay, keeper, proof.
-- The court inside GenVM. In particular `gl.nondet.web.request` by POST to an Arc node, and real models.
+- Any transaction on a live network: deployment, court, relay, keeper, proof.
+- A ruling inside GenVM. In particular reading an Arc node by POST, and real models. The public node that simulates calls reaches no website at all, not even example.com, so this cannot be checked before the first live ruling.
 - The Hyperlane CLI with our Arc Testnet deployment. The direct relay that stands behind it ran only with checkpoints signed by a test key.
 - What GenLayer does if the fee for the external message is too small. The keeper sends such a ruling again, at most twice.
-- Anything on Arc's own node software or with Arc's own USDC. The CI job `arc` does this if Arc Foundry installs.
 - An independent audit.
