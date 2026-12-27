@@ -15,10 +15,12 @@ const key = generatePrivateKey(), account = privateKeyToAccount(key).address;
 const lines = [];
 let failed = 0;
 const say = (t) => { console.log(t); lines.push(t); };
+// Python errors say what went wrong in their last lines.
+const tail = (t) => (t.length > 700 ? `${t.slice(0, 80)} ... ${t.slice(-600)}` : t);
 const check = async (name, run, hint = false) => {
   try { say(`PASS ${name}: ${(await run()) ?? "ok"}`); } catch (e) {
     if (!hint) failed++;
-    say(`${hint ? "NOTE" : "FAIL"} ${name}: ${String(e.shortMessage ?? e.message).slice(0, 500)}`);
+    say(`${hint ? "NOTE" : "FAIL"} ${name}: ${tail(String(e.shortMessage ?? e.message))}`);
   }
 };
 const node = async (method, params) => (await fetch(GENLAYER.node, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) })).json();
